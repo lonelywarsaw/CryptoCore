@@ -1,0 +1,2 @@
+iterations,length,cryptocore_seconds,openssl_seconds,match_openssl,match_hashlib
+1000,32,0.653191,0.036212,true,true

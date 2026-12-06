@@ -1,0 +1,17 @@
+test_1000_generated_salts_are_unique (test_derive_cli.DeriveCLITests.test_1000_generated_salts_are_unique) ... ok
+test_binary_output (test_derive_cli.DeriveCLITests.test_binary_output) ... ok
+test_cli_routing_and_exact_stdout (test_derive_cli.DeriveCLITests.test_cli_routing_and_exact_stdout) ... ok
+test_defaults (test_derive_cli.DeriveCLITests.test_defaults) ... ok
+test_generated_salt_uses_csprng (test_derive_cli.DeriveCLITests.test_generated_salt_uses_csprng) ... ok
+test_invalid_options (test_derive_cli.DeriveCLITests.test_invalid_options) ... ok
+test_missing_environment (test_derive_cli.DeriveCLITests.test_missing_environment) ... ok
+test_output_failure_does_not_print_key (test_derive_cli.DeriveCLITests.test_output_failure_does_not_print_key) ... ok
+test_password_environment (test_derive_cli.DeriveCLITests.test_password_environment) ... ok
+test_password_file_cannot_be_overwritten (test_derive_cli.DeriveCLITests.test_password_file_cannot_be_overwritten) ... ok
+test_password_file_preserves_bytes (test_derive_cli.DeriveCLITests.test_password_file_preserves_bytes) ... ok
+test_random_source_failure (test_derive_cli.DeriveCLITests.test_random_source_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.354s
+
+OK

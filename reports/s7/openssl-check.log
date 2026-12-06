@@ -1,0 +1,6 @@
+OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+Python: 3.12.10
+Executable: D:\CryptoCore\.venv\Scripts\python.exe
+OpenSSL time includes subprocess startup. One run per iteration count.
+RUN iterations=1000 length=32
+PASS iterations=1000

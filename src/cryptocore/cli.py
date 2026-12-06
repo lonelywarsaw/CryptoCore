@@ -249,6 +249,11 @@ def encryption_main() -> int:
 def main() -> int:
     arguments = sys.argv[1:]
 
+    if arguments and arguments[0] == "derive":
+        from cryptocore.derive_cli import main as derive_main
+
+        return derive_main(arguments[1:])
+
     if arguments and arguments[0] == "dgst":
         from cryptocore.digest_cli import main as digest_main
 
