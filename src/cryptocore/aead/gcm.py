@@ -1,4 +1,9 @@
-"""AES-128-GCM по NIST SP 800-38D."""
+"""AES-128-GCM по NIST SP 800-38D.
+
+Содержит GHASH, счётчик inc32 и интерфейсы сообщений в памяти.
+Полный тег имеет длину 16 байт.
+Постоянное время выполнения Python-реализации не гарантируется.
+"""
 
 from hmac import compare_digest
 import io
@@ -15,6 +20,10 @@ MAX_LENGTH_BYTES = (1 << 61) - 1
 
 
 def xor_bytes(first: bytes, second: bytes) -> bytes:
+    """Вернуть XOR до конца более короткого аргумента.
+
+    Равенство размеров вызывающая сторона обеспечивает сама.
+    """
     return bytes(
         left ^ right
         for left, right in zip(first, second)
@@ -22,7 +31,12 @@ def xor_bytes(first: bytes, second: bytes) -> bytes:
 
 
 def multiply_gf(first: int, second: int) -> int:
-    """Побитовое умножение для проверки табличной реализации."""
+    """Вернуть произведение двух 128-битных элементов поля GHASH.
+
+    first и second должны быть неотрицательными числами меньше 2^128.
+    Диапазоны явно не проверяются.
+    Побитовая реализация используется для проверки табличной.
+    """
     result = 0
     value = second
 
@@ -39,7 +53,12 @@ def multiply_gf(first: int, second: int) -> int:
 
 
 def multiplication_table(hash_key: int):
-    """Предвычисление произведений для 16 позиций байта."""
+    """Построить таблицы умножения на ключ GHASH.
+
+    hash_key должен быть неотрицательным числом меньше 2^128.
+    Возвращает кортеж из 16 кортежей по 256 произведений.
+    Диапазон входа явно не проверяется.
+    """
     basis = []
     value = hash_key
 
@@ -71,7 +90,16 @@ def multiplication_table(hash_key: int):
 
 
 class GHASH:
+    """Инкрементальная обработка блоков GHASH.
+
+    Неполный блок сохраняется до update или pad.
+    GHASH сам по себе не является безопасной заменой MAC.
+    """
     def __init__(self, hash_key: bytes):
+        """Подготовить GHASH с 16-байтовым ключом.
+
+        Неверная длина hash_key вызывает ValueError.
+        """
         if len(hash_key) != 16:
             raise ValueError("GHASH требует ключ из 16 байт.")
 
@@ -82,6 +110,11 @@ class GHASH:
         self._buffer = b""
 
     def multiply(self, value: int) -> int:
+        """Умножить 128-битное значение на ключ GHASH.
+
+        Возвращает целое число, не изменяя состояние.
+        Значение вне диапазона 128 бит вызывает OverflowError.
+        """
         result = 0
 
         for position, byte in enumerate(
@@ -92,11 +125,20 @@ class GHASH:
         return result
 
     def _block(self, block: bytes) -> None:
+        """Обработать один 16-байтовый блок и изменить состояние.
+
+        Внутренний метод не проверяет размер блока.
+        """
         self._value = self.multiply(
             self._value ^ int.from_bytes(block, "big")
         )
 
     def update(self, data: bytes) -> None:
+        """Добавить байтовые данные и обработать полные блоки.
+
+        data преобразуется через bytes.
+        Неполный остаток сохраняется. Возвращает None.
+        """
         data = self._buffer + bytes(data)
         end = len(data) - len(data) % 16
 
@@ -106,11 +148,21 @@ class GHASH:
         self._buffer = data[end:]
 
     def pad(self) -> None:
+        """Дополнить неполный блок нулями и обработать его.
+
+        Если остатка нет, состояние не меняется.
+        Возвращает None.
+        """
         if self._buffer:
             self._block(self._buffer.ljust(16, b"\x00"))
             self._buffer = b""
 
     def digest(self) -> bytes:
+        """Вернуть 16 байт текущего состояния без его изменения.
+
+        Наличие неполного блока вызывает ValueError.
+        Метод не добавляет padding автоматически.
+        """
         if self._buffer:
             raise ValueError("GHASH содержит неполный блок.")
 
@@ -118,6 +170,15 @@ class GHASH:
 
 
 def make_j0(hash_key: bytes, nonce: bytes) -> bytes:
+    """Получить 16-байтовый начальный блок GCM.
+
+    hash_key должен содержать 16 байт.
+    nonce должен быть непустым и не длиннее MAX_LENGTH_BYTES.
+    Недопустимая длина nonce вызывает ValueError.
+
+    Для 12-байтового nonce используется прямое построение,
+    иначе GHASH. На прямом пути длина hash_key не проверяется.
+    """
     if not nonce:
         raise ValueError("Nonce не должен быть пустым.")
 
@@ -138,9 +199,19 @@ def make_j0(hash_key: bytes, nonce: bytes) -> bytes:
 
 
 class Counter:
-    """CTR с увеличением младших 32 бит."""
+    """Состояние CTR с увеличением младших 32 бит.
+
+    Сохраняет неиспользованные байты гаммы между вызовами.
+    Не обеспечивает аутентификацию.
+    """
 
     def __init__(self, key: bytes, initial: bytes):
+        """Создать счётчик из ключа AES и начального блока.
+
+        initial должен содержать 16 байт, иначе ValueError.
+        Допустимость key проверяется конструктором AES.
+        Младшие 32 бита увеличиваются перед первым блоком гаммы.
+        """
         if len(initial) != 16:
             raise ValueError("Начальный блок должен содержать 16 байт.")
 
@@ -151,6 +222,12 @@ class Counter:
         self._blocks = 0
 
     def transform(self, data: bytes) -> bytes:
+        """Преобразовать данные и вернуть bytes той же длины.
+
+        Последовательные вызовы продолжают один поток гаммы.
+        При попытке превысить 2^32 минус 2 блока вызывает ValueError.
+        После ошибки контекст следует отбросить.
+        """
         output = bytearray()
         position = 0
 
@@ -188,11 +265,24 @@ class Counter:
 
 
 class GCMContext:
-    """Потоковый контекст одного сообщения."""
+    """Потоковый контекст аутентификации одного сообщения GCM.
+
+    counter предоставляет преобразование CTR.
+    update принимает шифртекст, tag завершает контекст.
+    """
 
     tag_size = 16
 
     def __init__(self, key: bytes, nonce: bytes, aad_stream):
+        """Подготовить GCM и прочитать AAD из бинарного потока.
+
+        key должен содержать 16 байт, nonce должен быть непустым.
+        aad_stream читается с текущей позиции порциями по 8192 байта
+        и не закрывается.
+
+        Недопустимые размеры и превышение лимита AAD вызывают
+        ValueError. Ошибки чтения передаются вызывающей стороне.
+        """
         if len(key) != 16:
             raise ValueError("AES-128 требует ключ из 16 байт.")
 
@@ -223,6 +313,11 @@ class GCMContext:
         self._ghash.pad()
 
     def update(self, ciphertext: bytes) -> None:
+        """Добавить шифртекст в GHASH и вернуть None.
+
+        Превышение MAX_TEXT_BYTES или завершённый контекст
+        вызывает ValueError. После ошибки контекст следует отбросить.
+        """
         if self._finished:
             raise ValueError("Контекст GCM уже завершён.")
 
@@ -234,6 +329,11 @@ class GCMContext:
         self._ghash.update(ciphertext)
 
     def tag(self) -> bytes:
+        """Завершить контекст и вернуть полный 16-байтовый тег.
+
+        Повторный вызов вызывает ValueError.
+        После завершения update также запрещён.
+        """
         if self._finished:
             raise ValueError("Контекст GCM уже завершён.")
 
@@ -251,9 +351,23 @@ class GCMContext:
 
 
 class GCM:
-    """Интерфейс для небольших сообщений в памяти."""
+    """AES-128-GCM для сообщений целиком в памяти.
+
+    Объект хранит один nonce и не обновляет его при шифровании.
+    Для каждого нового сообщения создавайте новый объект
+    с новым nonce. Повторение nonce под одним ключом недопустимо.
+    """
 
     def __init__(self, key: bytes, nonce=None):
+        """Создать объект с ключом AES-128 и nonce.
+
+        key преобразуется через bytes и должен содержать 16 байт.
+        Если nonce не задан, генерируются случайные 12 байт.
+        Явно переданный nonce преобразуется через bytes.
+
+        Неверная длина ключа или пустой nonce вызывает ValueError.
+        Ошибки CSPRNG передаются вызывающей стороне.
+        """
         self.key = bytes(key)
 
         if len(self.key) != 16:
@@ -273,6 +387,15 @@ class GCM:
         plaintext: bytes,
         aad: bytes = b"",
     ):
+        """Вернуть пару из шифртекста и 16-байтового тега.
+
+        plaintext содержит открытый текст, aad содержит
+        дополнительные аутентифицируемые байты.
+        AAD не включается в шифртекст.
+
+        Превышение ограничений GCM вызывает ValueError.
+        Повторно использовать nonce для нового сообщения нельзя.
+        """
         context = GCMContext(
             self.key,
             self.nonce,
@@ -290,6 +413,13 @@ class GCM:
         tag: bytes,
         aad: bytes = b"",
     ) -> bytes:
+        """Проверить полный тег и вернуть открытый текст.
+
+        ciphertext, tag и aad передаются отдельно.
+        При несовпадении тега вызывает AuthenticationError.
+        Открытый текст вычисляется только после проверки.
+        Превышение ограничений GCM вызывает ValueError.
+        """
         context = GCMContext(
             self.key,
             self.nonce,
@@ -310,6 +440,15 @@ class GCM:
         plaintext: bytes,
         aad: bytes = b"",
     ) -> bytes:
+        """Вернуть контейнер nonce, шифртекст и полный тег.
+
+        plaintext содержит открытый текст, aad передаётся отдельно
+        и в контейнер не включается.
+        Nonce объекта должен содержать 12 байт, иначе ValueError.
+
+        Формат результата имеет вид nonce[12] || ciphertext || tag[16].
+        Для нового сообщения нужен новый объект с новым nonce.
+        """
         if len(self.nonce) != 12:
             raise ValueError(
                 "Для формата nonce || ciphertext || tag "
@@ -324,6 +463,16 @@ class GCM:
         data: bytes,
         aad: bytes = b"",
     ) -> bytes:
+        """Проверить контейнер и вернуть открытый текст.
+
+        data имеет формат nonce[12] || ciphertext || tag[16].
+        aad должен совпадать с AAD при шифровании.
+        Nonce берётся из контейнера, а не из текущего объекта.
+
+        Короткий контейнер или неверный тег вызывает
+        AuthenticationError. Открытый текст до проверки
+        не вычисляется.
+        """
         if len(data) < 28:
             raise AuthenticationError("Слишком короткий GCM-файл.")
 

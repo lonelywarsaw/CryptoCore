@@ -17,6 +17,12 @@ HEX_KEY = re.compile(r"(?:[0-9a-fA-F]{2})*\Z")
 
 
 def parse_mac_key(value: str) -> bytes:
+    """Преобразовать hex-ключ MAC в bytes.
+
+    Допускает пустую строку, но не пробелы.
+    Неверный формат вызывает argparse.ArgumentTypeError.
+    Размер ключа проверяется отдельно.
+    """
     if HEX_KEY.fullmatch(value) is None:
         raise argparse.ArgumentTypeError(
             "--key должен содержать чётное число hex-символов."
@@ -26,6 +32,13 @@ def parse_mac_key(value: str) -> bytes:
 
 
 def check_output_path(input_path: str, output_path: str) -> None:
+    """Запретить совпадение файла данных и файла результата.
+
+    Для input_path, равного дефису, проверка пропускается.
+    При совпадении путей или существующих файлов вызывает
+    ValueError. Иначе возвращает None.
+    Ошибки файловой системы передаются вызывающей стороне.
+    """
     if input_path == "-":
         return
 
@@ -45,7 +58,18 @@ def check_output_path(input_path: str, output_path: str) -> None:
 
 
 def read_expected_mac(path: str, digest_size: int) -> bytes:
-    # Достаточно первой непустой строки. Большой файл целиком не читается.
+    """Прочитать один полный hex-тег из текстового файла.
+
+    path задаёт UTF-8-файл с необязательным BOM.
+    digest_size задаёт требуемую длину бинарного тега.
+    Первое поле единственной непустой строки считается тегом.
+    Остальные поля этой строки игнорируются.
+
+    Возвращает bytes длиной digest_size.
+    Пустой файл, неверный тег, слишком длинная первая непустая
+    строка или дополнительные непустые строки вызывают ValueError.
+    Ошибки чтения и декодирования передаются вызывающей стороне.
+    """
     with open(path, "r", encoding="utf-8-sig") as source:
         while True:
             line = source.readline(65537)
@@ -79,6 +103,15 @@ def read_expected_mac(path: str, digest_size: int) -> bytes:
 
 
 def write_result(line: str, output_path) -> None:
+    """Вывести готовую строку результата.
+
+    При output_path, равном None, пишет line в stdout.
+    Иначе записывает UTF-8-файл с переводами строк LF.
+    Возвращает None.
+
+    Существующий файл обрезается, атомарность не обеспечивается.
+    Ошибки записи передаются вызывающей стороне.
+    """
     if output_path is None:
         sys.stdout.write(line)
         return
@@ -93,6 +126,19 @@ def write_result(line: str, output_path) -> None:
 
 
 def main(arguments=None) -> int:
+    """Выполнить хеширование, вычисление или проверку MAC.
+
+    arguments содержит аргументы без имени программы и команды dgst.
+    При None используются аргументы процесса.
+
+    Возвращает 0 при успехе, 1 при несовпадении MAC
+    или обработанной ошибке. Ошибки аргументов и запрос справки
+    вызывают SystemExit.
+
+    Поддерживает бинарный stdin через input, равный дефису.
+    Результат выводится в stdout или заданный файл.
+    Ошибки и сообщения о несовпадении MAC выводятся в stderr.
+    """
     parser = argparse.ArgumentParser(
         prog="cryptocore dgst",
         description="Хеширование файлов и вычисление MAC.",

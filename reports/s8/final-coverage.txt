@@ -1,0 +1,28 @@
+Name                                Stmts   Miss Branch BrPart   Cover   Missing
+--------------------------------------------------------------------------------
+src\cryptocore\__init__.py              0      0      0      0 100.00%
+src\cryptocore\aead\__init__.py         1      0      0      0 100.00%
+src\cryptocore\aead\etm.py             50      1     16      1  96.97%   122
+src\cryptocore\aead\files.py          102      4     36      2  95.65%   42, 79-80, 209
+src\cryptocore\aead\gcm.py            166      0     60      0 100.00%
+src\cryptocore\aead_cli.py             58      1     20      1  97.44%   150
+src\cryptocore\cli.py                 147      6     64      6  94.31%   148, 154, 207, 246, 274, 352
+src\cryptocore\csprng.py               14      0      6      0 100.00%
+src\cryptocore\derive_cli.py           97      9     30      5  85.83%   122-124, 159-162, 209, 227->234, 235
+src\cryptocore\digest_cli.py          107      5     58      6  93.33%   43, 55, 81, 87->86, 190, 259
+src\cryptocore\file_io.py               6      0      0      0 100.00%
+src\cryptocore\hashes\__init__.py      21      0      2      0 100.00%
+src\cryptocore\hashes\sha3_256.py      68      0     26      0 100.00%
+src\cryptocore\hashes\sha256.py        70      0     18      0 100.00%
+src\cryptocore\kdf\__init__.py          3      0      0      0 100.00%
+src\cryptocore\kdf\hkdf.py             20      0      6      0 100.00%
+src\cryptocore\kdf\pbkdf2.py           42      0     18      0 100.00%
+src\cryptocore\mac\__init__.py         20      0      6      0 100.00%
+src\cryptocore\mac\cmac.py             58      0     12      0 100.00%
+src\cryptocore\mac\hmac.py             38      0      6      0 100.00%
+src\cryptocore\modes\__init__.py        0      0      0      0 100.00%
+src\cryptocore\modes\cbc.py            39      0      8      0 100.00%
+src\cryptocore\modes\ecb.py            37      0     14      0 100.00%
+src\cryptocore\modes\streaming.py      60      0     14      0 100.00%
+--------------------------------------------------------------------------------
+TOTAL                                1224     26    420     21  96.90%

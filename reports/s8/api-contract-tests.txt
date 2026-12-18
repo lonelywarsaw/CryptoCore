@@ -1,0 +1,14 @@
+test_independent_reference_formula (test_api_contracts.ETMReferenceTests.test_independent_reference_formula) ... ok
+test_factories_and_unknown_names (test_api_contracts.FactoryContractTests.test_factories_and_unknown_names) ... ok
+test_mac_invalid_types_and_algorithm (test_api_contracts.FactoryContractTests.test_mac_invalid_types_and_algorithm) ... ok
+test_aad_sources_and_conflict (test_api_contracts.FileHelperContractTests.test_aad_sources_and_conflict) ... ok
+test_atomic_output_rollback_and_success (test_api_contracts.FileHelperContractTests.test_atomic_output_rollback_and_success) ... ok
+test_copy_is_independent (test_api_contracts.HashContractTests.test_copy_is_independent) ... ok
+test_sha256_length_limit_preserves_state (test_api_contracts.HashContractTests.test_sha256_length_limit_preserves_state) ... ok
+test_update_types_and_return_value (test_api_contracts.HashContractTests.test_update_types_and_return_value) ... ok
+test_invalid_iv_and_cbc_ciphertext (test_api_contracts.ModeContractTests.test_invalid_iv_and_cbc_ciphertext) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.045s
+
+OK

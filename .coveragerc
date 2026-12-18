@@ -1,0 +1,10 @@
+[run]
+branch = True
+source = cryptocore
+parallel = True
+patch =
+    subprocess
+
+[report]
+show_missing = True
+precision = 2

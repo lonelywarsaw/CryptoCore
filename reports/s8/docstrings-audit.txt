@@ -1,0 +1,5 @@
+Modules checked = 24
+Classes checked = 11
+Functions checked = 115
+Missing docstrings = 0
+PASS All checked definitions have docstrings

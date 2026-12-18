@@ -1,0 +1,10 @@
+test_cbc_nist (test_aes_nist.AESNISTTests.test_cbc_nist) ... ok
+test_cfb128_nist (test_aes_nist.AESNISTTests.test_cfb128_nist) ... ok
+test_ctr_nist (test_aes_nist.AESNISTTests.test_ctr_nist) ... ok
+test_ecb_nist (test_aes_nist.AESNISTTests.test_ecb_nist) ... ok
+test_ofb_nist (test_aes_nist.AESNISTTests.test_ofb_nist) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.009s
+
+OK

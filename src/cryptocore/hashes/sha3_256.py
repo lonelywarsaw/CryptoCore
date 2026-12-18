@@ -28,12 +28,26 @@ ROTATIONS = (
 
 
 def rotate_left(value: int, count: int) -> int:
+    """Вернуть циклический сдвиг 64-битного слова влево.
+
+    value должен быть неотрицательным 64-битным числом.
+    count должен находиться в диапазоне от 0 до 63.
+    Диапазоны аргументов явно не проверяются.
+    """
     return (
         (value << count) | (value >> (64 - count))
     ) & MASK
 
 
 def keccak_f(state):
+    """Выполнить перестановку Keccak-f[1600] на месте.
+
+    state должен быть изменяемым списком из 25 неотрицательных
+    64-битных слов. Возвращает None, изменяя переданный список.
+    Типы и размеры явно не проверяются.
+
+    Перестановка сама по себе не является хеш-функцией или MAC.
+    """
     for constant in ROUND_CONSTANTS:
         columns = [
             state[x]
@@ -80,10 +94,21 @@ def keccak_f(state):
 
 
 class SHA3_256:
+    """Инкрементальный хешер SHA3-256.
+
+    Размер блока равен 136 байтам, размер дайджеста равен 32 байтам.
+    Объект не предназначен для одновременного изменения из потоков.
+    """
     block_size = 136
     digest_size = 32
 
     def __init__(self, data: bytes = b""):
+        """Создать хешер с необязательными начальными данными.
+
+        Для data используйте bytes, bytearray или memoryview.
+        Непустые начальные данные передаются в update.
+        Пустые значения пропускаются без отдельной проверки типа.
+        """
         self._state = [0] * 25
         self._buffer = b""
 
@@ -91,12 +116,19 @@ class SHA3_256:
             self.update(data)
 
     def copy(self):
+        """Вернуть независимую копию текущего состояния хешера."""
         result = SHA3_256()
         result._state = self._state.copy()
         result._buffer = self._buffer
         return result
 
     def _process_block(self, block: bytes) -> None:
+        """Поглотить один 136-байтовый блок и изменить состояние.
+
+        Внутренний метод не добавляет padding.
+        Размер блока явно не проверяется, поэтому вызывающая
+        сторона должна передать ровно 136 байт.
+        """
         for index in range(self.block_size // 8):
             position = index * 8
 
@@ -108,6 +140,13 @@ class SHA3_256:
         keccak_f(self._state)
 
     def update(self, data: bytes):
+        """Добавить байтовые данные и вернуть текущий объект.
+
+        Принимает bytes, bytearray и memoryview.
+        Другой тип вызывает TypeError.
+        Неполный блок сохраняется до следующего обновления.
+        Отдельная проверка предельной длины сообщения отсутствует.
+        """
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError("Ожидались байтовые данные.")
 
@@ -133,6 +172,11 @@ class SHA3_256:
         return self
 
     def digest(self) -> bytes:
+        """Вернуть 32-байтовый дайджест без изменения объекта.
+
+        Дополнение SHA-3 и финальная перестановка выполняются
+        на копии состояния. После вызова можно продолжать update.
+        """
         result = self.copy()
 
         final_block = bytearray(self.block_size)
@@ -151,4 +195,8 @@ class SHA3_256:
         return output[:self.digest_size]
 
     def hexdigest(self) -> str:
+        """Вернуть 64 hex-символа в нижнем регистре.
+
+        Текущее состояние не изменяется.
+        """
         return self.digest().hex()

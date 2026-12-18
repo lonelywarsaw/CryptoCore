@@ -10,6 +10,12 @@ from cryptocore.aead.files import encrypt_file
 
 
 def parse_hex(value):
+    """Преобразовать строку из пар hex-символов в bytes.
+
+    Пустая строка допустима. Пробелы не допускаются.
+    Неверный формат вызывает argparse.ArgumentTypeError.
+    Размер результата проверяется отдельно.
+    """
     if re.fullmatch(r"(?:[0-9a-fA-F]{2})*", value) is None:
         raise argparse.ArgumentTypeError(
             "Ожидалась hex-строка с чётным числом символов."
@@ -19,6 +25,19 @@ def parse_hex(value):
 
 
 def main(arguments=None):
+    """Выполнить файловую операцию GCM или ETM.
+
+    arguments содержит список аргументов без имени программы.
+    При None используются аргументы процесса.
+
+    Возвращает 0 при успехе и 1 при обработанной ошибке.
+    Ошибки аргументов и запрос справки вызывают SystemExit
+    через argparse.
+
+    При шифровании без ключа создаёт случайный ключ
+    и выводит его в stdout. Сообщения об ошибках и предупреждения
+    выводятся в stderr. Nonce при шифровании всегда случайный.
+    """
     parser = argparse.ArgumentParser(
         prog="cryptocore",
         description="AES-128-GCM и Encrypt-then-MAC.",

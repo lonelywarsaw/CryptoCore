@@ -1,4 +1,9 @@
-"""Потоковые файловые операции AEAD."""
+"""Потоковые файловые операции GCM и ETM.
+
+Nonce генерируется при каждом шифровании.
+Расшифрование начинается после аутентификации снимка шифртекста.
+Выходной файл заменяется через временный файл.
+"""
 
 from contextlib import contextmanager
 from hmac import compare_digest
@@ -17,6 +22,13 @@ CHUNK_SIZE = 8192
 
 
 def check_paths(input_path, output_path) -> None:
+    """Запретить совпадение входного и выходного файлов.
+
+    Проверяет нормализованные пути и samefile для существующих файлов.
+    При совпадении вызывает ValueError, иначе возвращает None.
+    Ошибки файловой системы передаются вызывающей стороне.
+    Не обеспечивает защиту от всех гонок файловой системы.
+    """
     source = os.path.normcase(os.path.realpath(input_path))
     destination = os.path.normcase(os.path.realpath(output_path))
 
@@ -34,6 +46,16 @@ def check_paths(input_path, output_path) -> None:
 
 @contextmanager
 def atomic_output(path):
+    """Предоставить бинарный временный файл рядом с целевым.
+
+    path задаёт выходной путь.
+    После успешного выхода файл закрывается и заменяет целевой.
+    При исключении временный файл удаляется без замены целевого.
+
+    Ошибки создания, записи, замены и удаления передаются
+    вызывающей стороне. Гарантия сохранности при потере питания
+    этим интерфейсом не предоставляется.
+    """
     path = Path(path)
     temporary_path = None
 
@@ -60,6 +82,13 @@ def atomic_output(path):
 
 @contextmanager
 def open_aad(aad=b"", aad_path=None):
+    """Предоставить и затем закрыть бинарный поток AAD.
+
+    Без aad_path использует байты aad.
+    При заданном aad_path открывает файл в бинарном режиме.
+    Непустой aad одновременно с aad_path вызывает ValueError.
+    Ошибки открытия передаются вызывающей стороне.
+    """
     if aad_path is None:
         with io.BytesIO(aad) as source:
             yield source
@@ -74,6 +103,15 @@ def open_aad(aad=b"", aad_path=None):
 
 
 def create_context(mode, key, nonce, aad_stream):
+    """Создать контекст GCM или ETM.
+
+    mode должен быть равен gcm или etm.
+    key, nonce и aad_stream передаются конструктору контекста.
+    Возвращает GCMContext или ETMContext.
+
+    Неизвестный режим вызывает ValueError.
+    Ошибки конструктора передаются вызывающей стороне.
+    """
     if mode == "gcm":
         return GCMContext(key, nonce, aad_stream)
 
@@ -91,6 +129,20 @@ def encrypt_file(
     aad=b"",
     aad_path=None,
 ):
+    """Зашифровать файл GCM или ETM с новым случайным nonce.
+
+    input_path и output_path должны задавать разные файлы.
+    key содержит 16 байт для GCM или 32 байта для ETM.
+    mode выбирает gcm или etm.
+    AAD передаётся через aad либо aad_path и в контейнер
+    не включается. Выход не должен совпадать с AAD-файлом.
+
+    Возвращает None. Записывает nonce[12], шифртекст и полный тег.
+    Данные обрабатываются порциями, результат заменяется атомарно.
+
+    Ошибки параметров вызывают ValueError.
+    Ошибки CSPRNG и файловой системы передаются вызывающей стороне.
+    """
     check_paths(input_path, output_path)
 
     if aad_path is not None:
@@ -127,6 +179,27 @@ def decrypt_file(
     aad_path=None,
     nonce=None,
 ):
+    """Проверить AEAD-файл и восстановить открытый текст.
+
+    input_path и output_path должны задавать разные файлы.
+    key содержит 16 байт для GCM или 32 байта для ETM.
+    mode выбирает gcm или etm.
+    AAD передаётся через aad либо aad_path.
+
+    Без nonce первые 12 байт входа считаются nonce.
+    При заданном nonce он должен содержать 12 байт,
+    а вход должен содержать только шифртекст и полный тег.
+    Возвращает None.
+
+    Сначала проверяет тег снимка шифртекста, затем расшифровывает.
+    При отказе вызывает AuthenticationError, не создавая новый
+    выходной файл и не заменяя существующий.
+    Выход не должен совпадать с AAD-файлом.
+
+    Неверные параметры вызывают ValueError.
+    Ошибки файловой системы передаются вызывающей стороне.
+    Требуется место для временного шифртекста и результата.
+    """
     check_paths(input_path, output_path)
 
     if aad_path is not None:

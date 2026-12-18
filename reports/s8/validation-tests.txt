@@ -1,0 +1,30 @@
+test_invalid_decryption_options (test_validation.AEADCLIValidationTests.test_invalid_decryption_options) ... ok
+test_parse_hex (test_validation.AEADCLIValidationTests.test_parse_hex) ... ok
+test_random_source_failure (test_validation.AEADCLIValidationTests.test_random_source_failure) ... ok
+test_invalid_ciphertext_lengths (test_validation.ECBValidationTests.test_invalid_ciphertext_lengths) ... ok
+test_invalid_key_lengths (test_validation.ECBValidationTests.test_invalid_key_lengths) ... ok
+test_invalid_padding (test_validation.ECBValidationTests.test_invalid_padding) ... ok
+test_padding_round_trip (test_validation.ECBValidationTests.test_padding_round_trip) ... ok
+test_context_cannot_be_reused_after_tag (test_validation.ETMValidationTests.test_context_cannot_be_reused_after_tag) ... ok
+test_invalid_master_key (test_validation.ETMValidationTests.test_invalid_master_key) ... ok
+test_invalid_nonce (test_validation.ETMValidationTests.test_invalid_nonce) ... ok
+test_text_length_limit (test_validation.ETMValidationTests.test_text_length_limit) ... ok
+test_aad_length_limit (test_validation.GCMValidationTests.test_aad_length_limit) ... ok
+test_container_requires_12_byte_nonce (test_validation.GCMValidationTests.test_container_requires_12_byte_nonce) ... ok
+test_context_cannot_be_reused_after_tag (test_validation.GCMValidationTests.test_context_cannot_be_reused_after_tag) ... ok
+test_counter_chunking (test_validation.GCMValidationTests.test_counter_chunking) ... ok
+test_counter_initial_length (test_validation.GCMValidationTests.test_counter_initial_length) ... ok
+test_counter_limit (test_validation.GCMValidationTests.test_counter_limit) ... ok
+test_counter_wraps_low_32_bits (test_validation.GCMValidationTests.test_counter_wraps_low_32_bits) ... ok
+test_ghash_requires_complete_block (test_validation.GCMValidationTests.test_ghash_requires_complete_block) ... ok
+test_invalid_detached_tag (test_validation.GCMValidationTests.test_invalid_detached_tag) ... ok
+test_invalid_ghash_key (test_validation.GCMValidationTests.test_invalid_ghash_key) ... ok
+test_invalid_keys (test_validation.GCMValidationTests.test_invalid_keys) ... ok
+test_invalid_nonce (test_validation.GCMValidationTests.test_invalid_nonce) ... ok
+test_short_container (test_validation.GCMValidationTests.test_short_container) ... ok
+test_text_length_limit (test_validation.GCMValidationTests.test_text_length_limit) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.042s
+
+OK

@@ -27,6 +27,11 @@ HEX_PATTERN = re.compile(r"[0-9a-fA-F]{32}\Z")
 
 
 def parse_hex_value(value: str, name: str) -> bytes:
+    """Преобразовать строку из 32 hex-символов в 16 байт.
+
+    name используется в сообщении об ошибке.
+    Неверный формат вызывает argparse.ArgumentTypeError.
+    """
     if HEX_PATTERN.fullmatch(value) is None:
         raise argparse.ArgumentTypeError(
             f"{name} должен содержать 32 шестнадцатеричных символа."
@@ -36,14 +41,27 @@ def parse_hex_value(value: str, name: str) -> bytes:
 
 
 def parse_key(value: str) -> bytes:
+    """Разобрать hex-ключ AES-128 и вернуть 16 байт.
+
+    Неверный формат вызывает argparse.ArgumentTypeError.
+    """
     return parse_hex_value(value, "--key")
 
 
 def parse_iv(value: str) -> bytes:
+    """Разобрать hex-IV и вернуть 16 байт.
+
+    Неверный формат вызывает argparse.ArgumentTypeError.
+    """
     return parse_hex_value(value, "--iv")
 
 
 def create_parser() -> argparse.ArgumentParser:
+    """Создать парсер CLI обычных режимов AES.
+
+    Возвращает argparse.ArgumentParser без разбора аргументов.
+    GCM, ETM, dgst и derive маршрутизируются отдельно.
+    """
     parser = argparse.ArgumentParser(
         prog="cryptocore",
         description=(
@@ -82,6 +100,13 @@ def create_parser() -> argparse.ArgumentParser:
 
 
 def is_weak_key(key: bytes) -> bool:
+    """Проверить наличие простого шаблона в ключе.
+
+    Возвращает True для одинаковых байтов или последовательности
+    с шагом плюс либо минус 1 по модулю 256.
+    Не проверяет длину ключа и не оценивает его энтропию.
+    False не доказывает случайность или стойкость ключа.
+    """
     if len(set(key)) == 1:
         return True
 
@@ -98,6 +123,11 @@ def is_weak_key(key: bytes) -> bool:
 
 
 def output_path_for(input_path: str, encrypting: bool) -> str:
+    """Вернуть выходной путь по умолчанию.
+
+    К строке input_path добавляет .enc при истинном encrypting,
+    иначе .dec. Файловые операции не выполняются.
+    """
     if encrypting:
         return input_path + ".enc"
 
@@ -105,6 +135,12 @@ def output_path_for(input_path: str, encrypting: bool) -> str:
 
 
 def check_paths(input_path: str, output_path: str) -> None:
+    """Запретить совпадение входного и выходного файлов.
+
+    Сравнивает нормализованные пути и существующие файлы.
+    При совпадении вызывает ValueError, иначе возвращает None.
+    Ошибки файловой системы передаются вызывающей стороне.
+    """
     source = os.path.normcase(os.path.realpath(input_path))
     destination = os.path.normcase(os.path.realpath(output_path))
 
@@ -124,6 +160,13 @@ def get_iv_and_ciphertext(
     data: bytes,
     supplied_iv: Optional[bytes],
 ) -> Tuple[bytes, bytes]:
+    """Вернуть пару из IV и шифртекста.
+
+    При заданном supplied_iv возвращает его вместе со всем data.
+    Иначе отделяет первые 16 байт data как IV.
+    Недостаточная длина префикса вызывает ValueError.
+    Длина явно переданного IV здесь не проверяется.
+    """
     if supplied_iv is not None:
         return supplied_iv, data
 
@@ -136,6 +179,17 @@ def get_iv_and_ciphertext(
 
 
 def encrypt_data(mode: str, data: bytes, key: bytes) -> bytes:
+    """Зашифровать данные обычным режимом AES-128.
+
+    mode выбирает ecb, cbc, cfb, ofb или ctr.
+    data содержит открытый текст, key содержит 16 байт.
+    Для режима, отличного от ECB, генерирует случайный IV
+    и добавляет его перед шифртекстом.
+
+    Возвращает bytes. Неизвестный режим вызывает ValueError.
+    Ошибки режима и CSPRNG передаются вызывающей стороне.
+    Аутентификация не обеспечивается.
+    """
     if mode == "ecb":
         return ecb_encrypt(data, key)
 
@@ -161,6 +215,17 @@ def decrypt_data(
     key: bytes,
     supplied_iv: Optional[bytes],
 ) -> bytes:
+    """Расшифровать данные обычным режимом AES-128.
+
+    mode выбирает ecb, cbc, cfb, ofb или ctr.
+    key содержит 16 байт.
+    supplied_iv задаёт внешний IV или None для чтения префикса.
+    Для ECB параметр supplied_iv этой функцией не используется.
+
+    Возвращает открытый текст.
+    Ошибки режима, IV и дополнения передаются вызывающей стороне.
+    Подлинность результата не проверяется.
+    """
     if mode == "ecb":
         return ecb_decrypt(data, key)
 
@@ -182,6 +247,16 @@ def decrypt_data(
 
 
 def encryption_main() -> int:
+    """Выполнить CLI обычных режимов AES из аргументов процесса.
+
+    Возвращает 0 при успехе и 1 при обработанной ошибке.
+    Ошибки аргументов и запрос справки вызывают SystemExit.
+
+    При шифровании без ключа создаёт случайный ключ
+    и выводит его в stdout. Предупреждения и ошибки
+    выводятся в stderr. Файл обрабатывается целиком в памяти.
+    Запись результата не является атомарной.
+    """
     parser = create_parser()
     args = parser.parse_args()
 
@@ -247,6 +322,15 @@ def encryption_main() -> int:
 
 
 def main() -> int:
+    """Направить аргументы процесса соответствующему CLI.
+
+    Команды derive и dgst передаются отдельным обработчикам.
+    Режимы gcm и etm направляются в AEAD CLI.
+    Остальные аргументы передаются CLI обычных режимов AES.
+
+    Возвращает код обработчика.
+    SystemExit от argparse не перехватывается.
+    """
     arguments = sys.argv[1:]
 
     if arguments and arguments[0] == "derive":

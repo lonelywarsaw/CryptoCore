@@ -17,6 +17,11 @@ HEX_PATTERN = re.compile(r"(?:[0-9a-fA-F]{2})*")
 
 
 def parse_salt(value: str) -> bytes:
+    """Преобразовать hex-строку salt в bytes.
+
+    Пустая строка допустима. Пробелы не допускаются.
+    Неверный формат вызывает argparse.ArgumentTypeError.
+    """
     if HEX_PATTERN.fullmatch(value) is None:
         raise argparse.ArgumentTypeError(
             "--salt должен содержать чётное число hex-символов."
@@ -26,6 +31,12 @@ def parse_salt(value: str) -> bytes:
 
 
 def positive_integer(value: str) -> int:
+    """Преобразовать строку в положительное целое число.
+
+    Возвращает int не меньше 1.
+    Неверный формат или неположительное значение вызывает
+    argparse.ArgumentTypeError.
+    """
     try:
         result = int(value)
     except ValueError:
@@ -42,6 +53,11 @@ def positive_integer(value: str) -> int:
 
 
 def create_parser() -> argparse.ArgumentParser:
+    """Создать парсер команды derive без разбора аргументов.
+
+    Требует ровно один источник пароля.
+    Возвращает argparse.ArgumentParser.
+    """
     parser = argparse.ArgumentParser(
         prog="cryptocore derive",
         description="Получение ключа PBKDF2-HMAC-SHA256.",
@@ -85,6 +101,13 @@ def create_parser() -> argparse.ArgumentParser:
 
 
 def check_password_output_paths(password_path, output_path) -> None:
+    """Запретить перезапись файла пароля выходным ключом.
+
+    Если один из путей равен None, проверка пропускается.
+    Сравнивает нормализованные пути и существующие файлы.
+    При совпадении вызывает ValueError, иначе возвращает None.
+    Ошибки файловой системы передаются вызывающей стороне.
+    """
     if password_path is None or output_path is None:
         return
 
@@ -104,7 +127,16 @@ def check_password_output_paths(password_path, output_path) -> None:
 
 
 def write_key(path, key: bytes) -> None:
-    """Атомарная запись только бинарного ключа."""
+    """Атомарно записать бинарный ключ без salt.
+
+    path задаёт выходной путь, key содержит байты ключа.
+    Использует временный файл рядом с целевым.
+    Возвращает None после успешной замены целевого файла.
+
+    При ошибке до замены существующий целевой файл сохраняется.
+    Ошибки файловой системы передаются вызывающей стороне.
+    Гарантия сохранности при потере питания не предоставляется.
+    """
 
     destination = Path(path)
     temporary_path = None
@@ -131,6 +163,15 @@ def write_key(path, key: bytes) -> None:
 
 
 def read_password(args) -> bytes:
+    """Получить байты пароля из разобранных аргументов derive.
+
+    args должен содержать один выбранный источник пароля.
+    Строка и переменная окружения кодируются в UTF-8.
+    Файл читается буквально, включая переводы строк.
+
+    Отсутствующая переменная окружения вызывает ValueError.
+    Ошибки чтения и кодирования передаются вызывающей стороне.
+    """
     if args.password is not None:
         return args.password.encode("utf-8")
 
@@ -148,6 +189,19 @@ def read_password(args) -> bytes:
 
 
 def main(argv=None) -> int:
+    """Выполнить получение ключа PBKDF2-HMAC-SHA256.
+
+    argv содержит аргументы без имени программы и команды derive.
+    При None используются аргументы процесса.
+
+    Возвращает 0 при успехе и 1 при обработанной ошибке.
+    Ошибки аргументов и запрос справки вызывают SystemExit.
+
+    Выводит hex-ключ и salt в stdout с двумя пробелами между ними.
+    При заданном output дополнительно записывает бинарный ключ.
+    Предупреждения и ошибки выводятся в stderr.
+    Гарантированное стирание пароля из памяти не обеспечивается.
+    """
     parser = create_parser()
     args = parser.parse_args(argv)
 

@@ -1,4 +1,8 @@
-"""SHA-256."""
+"""Инкрементальная SHA-256 с обработкой 64-байтовых блоков.
+
+Реализация поддерживает копирование состояния и вычисление
+дайджеста без завершения исходного объекта.
+"""
 
 import struct
 
@@ -31,16 +35,34 @@ ROUND_CONSTANTS = (
 
 
 def rotate_right(value: int, count: int) -> int:
+    """Вернуть циклический сдвиг 32-битного слова вправо.
+
+    value должен быть неотрицательным 32-битным числом.
+    count должен находиться в диапазоне от 0 до 31.
+    Диапазоны аргументов явно не проверяются.
+    """
     return (
         (value >> count) | (value << (32 - count))
     ) & MASK
 
 
 class SHA256:
+    """Инкрементальный хешер SHA-256.
+
+    Размер блока равен 64 байтам, размер дайджеста равен 32 байтам.
+    Суммарная длина сообщения должна быть меньше 2^61 байт.
+    Объект не предназначен для одновременного изменения из потоков.
+    """
     block_size = 64
     digest_size = 32
 
     def __init__(self, data: bytes = b""):
+        """Создать хешер с необязательными начальными данными.
+
+        Для data используйте bytes, bytearray или memoryview.
+        Непустые начальные данные передаются в update.
+        Пустые значения пропускаются без отдельной проверки типа.
+        """
         self._state = list(INITIAL_STATE)
         self._buffer = b""
         self._length = 0
@@ -49,6 +71,7 @@ class SHA256:
             self.update(data)
 
     def copy(self):
+        """Вернуть независимую копию текущего состояния хешера."""
         result = SHA256()
         result._state = self._state.copy()
         result._buffer = self._buffer
@@ -56,6 +79,11 @@ class SHA256:
         return result
 
     def _process_block(self, block: bytes) -> None:
+        """Обработать один 64-байтовый блок и изменить состояние.
+
+        Внутренний метод не добавляет padding и не меняет счётчик
+        длины сообщения. Неверный размер блока вызывает struct.error.
+        """
         words = list(struct.unpack(">16I", block))
 
         for index in range(16, 64):
@@ -128,6 +156,13 @@ class SHA256:
         ]
 
     def update(self, data: bytes):
+        """Добавить байтовые данные и вернуть текущий объект.
+
+        Принимает bytes, bytearray и memoryview.
+        Другой тип вызывает TypeError.
+        При достижении 2^61 байт сообщения вызывает ValueError
+        до изменения состояния.
+        """
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError("Ожидались байтовые данные.")
 
@@ -160,6 +195,11 @@ class SHA256:
         return self
 
     def digest(self) -> bytes:
+        """Вернуть 32-байтовый дайджест без изменения объекта.
+
+        Финальные блоки обрабатываются на копии состояния.
+        После вызова можно продолжать добавление данных через update.
+        """
         result = self.copy()
 
         padding = b"\x80"
@@ -176,4 +216,8 @@ class SHA256:
         return struct.pack(">8I", *result._state)
 
     def hexdigest(self) -> str:
+        """Вернуть 64 hex-символа в нижнем регистре.
+
+        Текущее состояние не изменяется.
+        """
         return self.digest().hex()

@@ -9,6 +9,14 @@ BYTES_TYPES = (bytes, bytearray, memoryview)
 
 
 def validate_length(length: int) -> None:
+    """Проверить допустимость длины получаемого ключа.
+
+    length должен быть целым числом от 1 до MAX_DERIVED_LENGTH.
+    Возвращает None.
+
+    Неподходящий тип, включая bool, вызывает TypeError.
+    Значение вне диапазона вызывает ValueError.
+    """
     if isinstance(length, bool) or not isinstance(length, int):
         raise TypeError("Длина ключа должна быть целым числом.")
 
@@ -27,8 +35,22 @@ def pbkdf2_hmac_sha256(
 ) -> bytes:
     """Получить ключ PBKDF2-HMAC-SHA256.
 
-    Строковый пароль кодируется в UTF-8 без нормализации.
-    Salt передаётся только как байтовые данные.
+    password принимает str, bytes, bytearray или memoryview.
+    Строка кодируется в UTF-8 без нормализации.
+    salt принимает bytes, bytearray или memoryview
+    и используется буквально.
+
+    iterations должен быть положительным целым числом.
+    dklen задаёт длину результата от 1 до MAX_DERIVED_LENGTH.
+    Возвращает bytes длиной dklen.
+
+    Неподходящие типы, включая bool вместо числового параметра,
+    вызывают TypeError. Недопустимые значения вызывают ValueError.
+    Ошибки кодирования и выделения памяти передаются вызывающей
+    стороне.
+
+    Функция не генерирует salt и не проверяет стойкость пароля.
+    Для новой записи используйте новый случайный salt.
     """
 
     if isinstance(password, str):
