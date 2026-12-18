@@ -72,6 +72,44 @@ CMAC → AES-ECB
 Генерация ключей, IV, nonce и salt → csprng → os.urandom
 ```
 
+```mermaid
+flowchart TD
+    CLI["cryptocore.cli"] --> MODES["ECB / CBC / CFB128 / OFB / CTR"]
+    CLI --> AEADCLI["aead_cli"]
+    CLI --> DGST["digest_cli"]
+    CLI --> DERIVE["derive_cli"]
+
+    MODES --> AES["AES-ECB из PyCryptodome"]
+    AEADCLI --> FILES["aead.files"]
+    FILES --> GCM["GCMContext"]
+    FILES --> ETM["ETMContext"]
+
+    GCM --> GHASH["GHASH"]
+    GCM --> COUNTER["CTR inc32"]
+    GCM --> AES
+    ETM --> COUNTER
+    ETM --> HMAC["HMAC-SHA256"]
+    COUNTER --> AES
+
+    DGST --> HASHES["SHA256 / SHA3_256"]
+    DGST --> HMAC
+    DGST --> CMAC["AES-128-CMAC"]
+    CMAC --> AES
+
+    DERIVE --> PBKDF2["PBKDF2-HMAC-SHA256"]
+    PBKDF2 --> HMAC
+    HIERARCHY["derive_key"] --> HMAC
+    HMAC --> SHA256["SHA256"]
+
+    CLI --> RANDOM["csprng"]
+    AEADCLI --> RANDOM
+    DERIVE --> RANDOM
+    FILES --> RANDOM
+    RANDOM --> OS["os.urandom"]
+```
+
+Диаграмма показывает основные зависимости, а не все импорты исходников. Интерфейс GCM для сообщений в памяти также использует CSPRNG, если nonce не передан явно.
+
 ## Общие соглашения
 
 Размеры ключей и данных указываются в байтах, если не написано иное.
